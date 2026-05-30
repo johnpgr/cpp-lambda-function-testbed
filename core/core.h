@@ -36,10 +36,10 @@ typedef __PTRDIFF_TYPE__   isize;
 typedef bool               b8;
 typedef int                b32;
 
-#define Kilobytes(val) ((val)*1024ULL)
-#define Megabytes(val) (Kilobytes(val)*1024ULL)
-#define Gigabytes(val) (Megabytes(val)*1024ULL)
-#define Terabytes(val) (Gigabytes(val)*1024ULL)
+#define KiB(val) ((val)*1024ULL)
+#define MiB(val) (KiB(val)*1024ULL)
+#define GiB(val) (MiB(val)*1024ULL)
+#define TiB(val) (GiB(val)*1024ULL)
 
 #define internal        static
 #define local_persist   static
@@ -80,32 +80,6 @@ namespace core {
             len++;
         }
         return len;
-    }
-
-    // ============================================================================
-    // Freestanding Trigonometric Helpers
-    // ============================================================================
-    #define PI 3.14159265358979323846f
-    #define TWO_PI 6.28318530717958647692f
-    #define HALF_PI 1.57079632679489661923f
-
-    static inline f32 sin(f32 x) {
-        // 1. Range reduction to [-PI, PI]
-        while (x > PI)  x -= TWO_PI;
-        while (x < -PI) x += TWO_PI;
-        
-        // 2. Taylor series approximation: x - x^3/6 + x^5/120 - x^7/5040 + x^9/362880
-        f32 x2 = x * x;
-        f32 x3 = x * x2;
-        f32 x5 = x3 * x2;
-        f32 x7 = x5 * x2;
-        f32 x9 = x7 * x2;
-        
-        return x - (x3 * 0.166666666667f) + (x5 * 0.008333333333f) - (x7 * 0.000198412698f) + (x9 * 0.000002755731f);
-    }
-
-    static inline f32 cos(f32 x) {
-        return sin(x + HALF_PI);
     }
 }
 
@@ -494,7 +468,7 @@ namespace core {
     inline i32 sprintf(char* buf, const char* format, ...) noexcept {
         va_list args;
         va_start(args, format);
-        i32 result = core::vsnprintf(buf, Megabytes(1), format, args);
+        i32 result = core::vsnprintf(buf, MiB(1), format, args);
         va_end(args);
         return result;
     }

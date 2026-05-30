@@ -3,6 +3,8 @@
 #include "platform/files/files.h"
 #include "platform/net/net.h"
 #include "lambda/lambda.h"
+#include "containers/http.h"
+#include "containers/json.h"
 
 MAIN {
     (void)argc;
@@ -11,16 +13,12 @@ MAIN {
 
     b8 quit = false;
 
-    // 1. Initialize platform APIs
-
-    // 2. Allocate main memory arena (64MB)
-    MemoryArena main_arena = arena_alloc(Megabytes(64));
+    MemoryArena main_arena = arena_alloc(MiB(64));
     if (!main_arena.base) {
         core::printf("[Fatal] Failed to allocate memory arena.\n");
         core::exit(1);
     }
 
-    // 3. Read AWS Lambda Runtime API endpoint from environment
     const char* runtime_api = os::get_env("AWS_LAMBDA_RUNTIME_API");
     if (!runtime_api) {
         core::printf("[Fatal] AWS_LAMBDA_RUNTIME_API environment variable is not defined.\n");
@@ -29,7 +27,6 @@ MAIN {
         core::exit(1);
     }
 
-    // 4. Initialize connections to Lambda Runtime API
     if (!lambda_init(&main_arena, runtime_api)) {
         core::printf("[Fatal] Failed to connect to AWS Lambda Runtime API.\n");
         arena_release(&main_arena);
@@ -39,47 +36,44 @@ MAIN {
     core::printf("[Info] Freestanding ARM64 C++ Custom Runtime successfully initialized.\n");
     core::printf("[Info] Entering Lambda invocation polling loop...\n");
 
-    // 5. Serverless Event Processing Loop
     while (!quit) {
-        // Track the scratch position of the memory arena for this invocation
         usize scratch_pos = main_arena.used;
 
         LambdaEvent event = {};
         if (!lambda_next_event(&main_arena, &event)) {
-            // Socket error or connection dropped, sleep/retry by looping
             arena_pop_to(&main_arena, scratch_pos);
             continue;
         }
 
-        // ---- REQUEST PROCESSING LOGIC ----
-        // Prepare a highly performant API Gateway Proxy response JSON string
+        // ---- Build inner body JSON ----
+        char body[512];
+        JSON_BEGIN(body);
+          JSON_STR(body, "message",     "Hello from freestanding ARM64 C++ Custom Runtime on AWS Lambda!");
+          JSON_STR(body, "requestId",   (const char*)event.request_id.str);
+          JSON_INT(body, "payloadSize", (i32)event.body.size);
+          JSON_STR(body, "status",      "success");
+        JSON_END(body);
+
+        // ---- Build API Gateway Proxy response ----
         char gateway_resp_buf[2048];
-        i32 gateway_len = core::snprintf(gateway_resp_buf, sizeof(gateway_resp_buf),
-            "{"
-            "\"statusCode\":200,"
-            "\"headers\":{"
-                "\"Content-Type\":\"application/json\","
-                "\"X-Powered-By\":\"C++ Freestanding custom-runtime\""
-            "},"
-            "\"body\":\"{\\\"message\\\":\\\"Hello from freestanding ARM64 C++ Custom Runtime on AWS Lambda!\\\",\\\"requestId\\\":\\\"%s\\\",\\\"payloadSize\\\":%d,\\\"status\\\":\\\"success\\\"}\""
-            "}",
-            (const char*)event.request_id.str,
-            (i32)event.body.size
-        );
+        JSON_BEGIN(gateway_resp_buf);
+          JSON_INT(gateway_resp_buf, "statusCode", 200);
+          JSON_OBJ_BEGIN(gateway_resp_buf, "headers");
+            JSON_STR(gateway_resp_buf, "Content-Type", "application/json");
+            JSON_STR(gateway_resp_buf, "X-Powered-By", "C++ Freestanding custom-runtime");
+          JSON_OBJ_END(gateway_resp_buf);
+          JSON_STR_BUF(gateway_resp_buf, "body", body, JSON_LEN(body));
+        JSON_END(gateway_resp_buf);
 
         LambdaResponse response = {};
         response.status_code = 200;
-        response.body = str8((u8*)gateway_resp_buf, (usize)gateway_len);
+        response.body = str8((u8*)gateway_resp_buf, (usize)JSON_LEN(gateway_resp_buf));
 
-        // ---- POST RESPONSE ----
         lambda_send_response(&main_arena, event.request_id, response);
 
-        // ---- SCRATCH ARENA RECOVERY ----
-        // Recovers all allocated bytes during this invocation, guaranteeing 0MB leakage
         arena_pop_to(&main_arena, scratch_pos);
     }
 
-    // Clean up
     arena_release(&main_arena);
     core::exit(0);
 }
