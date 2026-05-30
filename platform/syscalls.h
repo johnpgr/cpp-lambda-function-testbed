@@ -1,36 +1,22 @@
 #ifndef PLATFORM_LINUX_H
 #define PLATFORM_LINUX_H
 
-#include "../core.h"
+#include "core.h"
 
-// ---- 1-argument syscall (e.g. exit) ------------------------------------
+// ============================================================================
+// Low-Level Direct Linux Syscalls for ARM64/AArch64 (Freestanding, no-libc)
+// ============================================================================
+
+// ---- 1-argument syscall (e.g. exit, close) ------------------------------------
 static inline i64 __syscall1(i64 number, i64 a0) noexcept {
-    i64 ret;
-#if defined(__x86_64__)
-    __asm__ volatile("syscall"
-                     : "=a"(ret)
-                     : "a"(number), "D"(a0)
-                     : "rcx", "r11", "memory");
-#elif defined(__aarch64__)
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
     __asm__ volatile("svc #0" : "=r"(x0) : "r"(x8), "0"(x0) : "memory");
-    ret = x0;
-#else
-#error "Unsupported Linux architecture"
-#endif
-    return ret;
+    return x0;
 }
 
 // ---- 2-argument syscall (e.g. munmap) ----------------------------------
 static inline i64 __syscall2(i64 number, i64 a0, i64 a1) noexcept {
-    i64 ret;
-#if defined(__x86_64__)
-    __asm__ volatile("syscall"
-                     : "=a"(ret)
-                     : "a"(number), "D"(a0), "S"(a1)
-                     : "rcx", "r11", "memory");
-#elif defined(__aarch64__)
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
     register i64 x1 __asm__("x1") = a1;
@@ -38,22 +24,11 @@ static inline i64 __syscall2(i64 number, i64 a0, i64 a1) noexcept {
                      : "=r"(x0)
                      : "r"(x8), "0"(x0), "r"(x1)
                      : "memory");
-    ret = x0;
-#else
-#error "Unsupported Linux architecture"
-#endif
-    return ret;
+    return x0;
 }
 
-// ---- 3-argument syscall (e.g. read/write/lseek) ------------------------
+// ---- 3-argument syscall (e.g. read/write/lseek/socket/connect) ------------------------
 static inline i64 __syscall3(i64 number, i64 a0, i64 a1, i64 a2) noexcept {
-    i64 ret;
-#if defined(__x86_64__)
-    __asm__ volatile("syscall"
-                     : "=a"(ret)
-                     : "a"(number), "D"(a0), "S"(a1), "d"(a2)
-                     : "rcx", "r11", "memory");
-#elif defined(__aarch64__)
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
     register i64 x1 __asm__("x1") = a1;
@@ -62,11 +37,7 @@ static inline i64 __syscall3(i64 number, i64 a0, i64 a1, i64 a2) noexcept {
                      : "=r"(x0)
                      : "r"(x8), "0"(x0), "r"(x1), "r"(x2)
                      : "memory");
-    ret = x0;
-#else
-#error "Unsupported Linux architecture"
-#endif
-    return ret;
+    return x0;
 }
 
 // ---- 4-argument syscall (e.g. openat) ----------------------------------
@@ -77,14 +48,6 @@ static inline i64 __syscall4(
     i64 a2,
     i64 a3
 ) noexcept {
-    i64 ret;
-#if defined(__x86_64__)
-    register i64 r10 __asm__("r10") = a3;
-    __asm__ volatile("syscall"
-                     : "=a"(ret)
-                     : "a"(number), "D"(a0), "S"(a1), "d"(a2), "r"(r10)
-                     : "rcx", "r11", "memory");
-#elif defined(__aarch64__)
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
     register i64 x1 __asm__("x1") = a1;
@@ -94,11 +57,7 @@ static inline i64 __syscall4(
                      : "=r"(x0)
                      : "r"(x8), "0"(x0), "r"(x1), "r"(x2), "r"(x3)
                      : "memory");
-    ret = x0;
-#else
-#error "Unsupported Linux architecture"
-#endif
-    return ret;
+    return x0;
 }
 
 // ---- 6-argument syscall (e.g. mmap) ------------------------------------
@@ -111,18 +70,6 @@ static inline i64 __syscall6(
     i64 a4,
     i64 a5
 ) noexcept {
-    i64 ret;
-#if defined(__x86_64__)
-    register i64 r10 __asm__("r10") = a3;
-    register i64 r8 __asm__("r8")   = a4;
-    register i64 r9 __asm__("r9")   = a5;
-    __asm__ volatile(
-        "syscall"
-        : "=a"(ret)
-        : "a"(number), "D"(a0), "S"(a1), "d"(a2), "r"(r10), "r"(r8), "r"(r9)
-        : "rcx", "r11", "memory"
-    );
-#elif defined(__aarch64__)
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
     register i64 x1 __asm__("x1") = a1;
@@ -136,33 +83,20 @@ static inline i64 __syscall6(
         : "r"(x8), "0"(x0), "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5)
         : "memory"
     );
-    ret = x0;
-#else
-#error "Unsupported Linux architecture"
-#endif
-    return ret;
+    return x0;
 }
 
-// Syscall numbers (C-compatible const values)
-#if defined(__x86_64__)
-static const i64 SYS_READ   = 0;
-static const i64 SYS_WRITE  = 1;
-static const i64 SYS_OPENAT = 257;
-static const i64 SYS_CLOSE  = 3;
-static const i64 SYS_LSEEK  = 8;
-static const i64 SYS_MMAP   = 9;
-static const i64 SYS_MUNMAP = 11;
-static const i64 SYS_EXIT   = 60;
-#elif defined(__aarch64__)
-static const i64 SYS_READ   = 63;
-static const i64 SYS_WRITE  = 64;
-static const i64 SYS_OPENAT = 56;
-static const i64 SYS_CLOSE  = 57;
-static const i64 SYS_LSEEK  = 62;
-static const i64 SYS_MMAP   = 222;
-static const i64 SYS_MUNMAP = 215;
-static const i64 SYS_EXIT   = 93;
-#endif
+// Syscall numbers for ARM64/AArch64 (standard Linux asm-generic numbers)
+static const i64 SYS_READ    = 63;
+static const i64 SYS_WRITE   = 64;
+static const i64 SYS_OPENAT  = 56;
+static const i64 SYS_CLOSE   = 57;
+static const i64 SYS_LSEEK   = 62;
+static const i64 SYS_MMAP    = 222;
+static const i64 SYS_MUNMAP  = 215;
+static const i64 SYS_EXIT    = 93;
+static const i64 SYS_SOCKET  = 198;
+static const i64 SYS_CONNECT = 203;
 
 static const i64 LINUX_O_RDONLY = 0;
 static const i64 LINUX_O_WRONLY = 1;
@@ -180,6 +114,9 @@ static const i64 LINUX_MAP_PRIVATE   = 0x02;
 static const i64 LINUX_MAP_ANONYMOUS = 0x20;
 
 #define LINUX_MAP_FAILED ((void*)-1)
+
+static const i32 LINUX_AF_INET     = 2;
+static const i32 LINUX_SOCK_STREAM = 1;
 
 namespace sys {
 
@@ -216,6 +153,14 @@ inline i32 munmap(void* addr, usize length) noexcept {
     return (i32)__syscall2(SYS_MUNMAP, (i64)addr, (i64)length);
 }
 
-} // namespace linux_sys
+inline i64 socket(i32 domain, i32 type, i32 protocol) noexcept {
+    return __syscall3(SYS_SOCKET, domain, type, protocol);
+}
+
+inline i64 connect(i64 sockfd, const void* addr, usize addrlen) noexcept {
+    return __syscall3(SYS_CONNECT, sockfd, (i64)addr, (i64)addrlen);
+}
+
+} // namespace sys
 
 #endif // PLATFORM_LINUX_H

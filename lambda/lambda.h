@@ -1,0 +1,26 @@
+#ifndef LAMBDA_H
+#define LAMBDA_H
+
+#include "core.h"
+#include "platform.h"
+
+struct LambdaEvent {
+    String8 request_id;
+    String8 body;
+};
+
+struct LambdaResponse {
+    i32 status_code;
+    String8 body;
+};
+
+// Initializes connection to AWS Lambda Runtime API
+b8 lambda_init(MemoryArena* arena, const char* runtime_api_env) noexcept;
+
+// Polls for the next invocation event from AWS Lambda (reuses socket connection)
+b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept;
+
+// Sends the response for a given request ID back to AWS Lambda
+b8 lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse response) noexcept;
+
+#endif // LAMBDA_H

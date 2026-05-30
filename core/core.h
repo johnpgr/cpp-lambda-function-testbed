@@ -520,9 +520,9 @@ namespace core {
     }
 }
 
-#include "core/memory/arena.h"
-#include "core/string8.h"
-#include "core/path.h"
+#include "memory/arena.h"
+#include "containers/string8.h"
+#include "filesystem/path.h"
 
 #endif // CORE_H
 

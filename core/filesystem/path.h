@@ -1,7 +1,7 @@
 #ifndef CORE_PATH_H
 #define CORE_PATH_H
 
-#include "../core.h"
+#include "core.h"
 
 enum PathStyle {
     PathStyle_Unix,

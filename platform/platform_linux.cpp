@@ -2,18 +2,7 @@
 
 EXTERN_C char** environ = nullptr;
 
-#if defined(__x86_64__)
-__asm__(".global _start\n"
-        "_start:\n"
-        "movq (%rsp), %rdi\n"  // argc
-        "leaq 8(%rsp), %rsi\n" // argv
-        "movq %rdi, %rax\n"
-        "shlq $3, %rax\n"            // argc * 8
-        "leaq 16(%rsp,%rax), %rdx\n" // envp = &argv[argc + 1]
-        "movq %rdx, environ(%rip)\n" // Store envp in global environ
-        "call nomain_entry\n"
-        "hlt\n");
-#elif defined(__aarch64__)
+#if defined(__aarch64__)
 __asm__(".global _start\n"
         "_start:\n"
         "ldr x0, [sp]\n"           // argc
@@ -23,6 +12,8 @@ __asm__(".global _start\n"
         "adrp x3, environ\n"
         "str x2, [x3, #:lo12:environ]\n"
         "bl nomain_entry\n");
+#else
+#error "This freestanding backend exclusively targets ARM64 / AArch64 architectures."
 #endif
 
 #include "linux.h"
@@ -64,27 +55,19 @@ void printf_ptr(const char* format, ...) noexcept {
 
 // Physically separate implementations included in Unity Build order
 #include "../core/memory/arena_linux.cpp"
-#include "fs/fs_linux.cpp"
-#include "media/media_linux.cpp"
-#include "../render/opengl/glx/glx_linux.cpp"
-#include "window/window_linux.cpp"
-#include "../render/opengl/opengl_renderer_linux.cpp"
+#include "files/files.cpp"
+#include "net/net_linux.cpp"
 
 void platform_init(PlatformApi* api) noexcept {
     if (api) {
-        api->window.create  = __linux_create_window;
-        api->window.destroy = __linux_destroy_window;
-        api->window.poll    = __linux_poll_events;
-
-        api->render.init           = __opengl_init_graphics;
-        api->render.upload_texture = __opengl_upload_texture;
-        api->render.submit_frame   = __opengl_submit_frame;
-        api->render.destroy        = __opengl_destroy_graphics;
+        api->quit = false;
 
         api->fs.read_entire_file  = linux_read_entire_file;
         api->fs.write_entire_file = linux_write_entire_file;
 
-        api->media.load_bmp = linux_load_bmp;
-        api->media.free_bmp = linux_free_bmp;
+        api->net.tcp_connect = linux_tcp_connect;
+        api->net.close       = linux_close;
+        api->net.send        = linux_send;
+        api->net.recv        = linux_recv;
     }
 }

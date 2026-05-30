@@ -1,7 +1,7 @@
 #ifndef CORE_MEMORY_ARENA_H
 #define CORE_MEMORY_ARENA_H
 
-#include "../../core.h"
+#include "core.h"
 
 struct MemoryArena {
     u8* base;

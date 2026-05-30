@@ -1,5 +1,5 @@
-#include "fs.h"
-#include "../linux.h"
+#include "files.h"
+#include "linux.h"
 
 String8 linux_read_entire_file(MemoryArena* arena, Path filepath) noexcept {
     String8 result = {};

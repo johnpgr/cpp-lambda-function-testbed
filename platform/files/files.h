@@ -1,7 +1,7 @@
 #ifndef PLATFORM_FS_H
 #define PLATFORM_FS_H
 
-#include "../../core.h"
+#include "core.h"
 
 typedef struct FsApi {
     String8 (*read_entire_file)(MemoryArena* arena, Path filepath) noexcept;

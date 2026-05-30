@@ -1,7 +1,7 @@
 #ifndef CORE_STRING8_H
 #define CORE_STRING8_H
 
-#include "../core.h"
+#include "core.h"
 
 struct String8 {
     u8* str;
