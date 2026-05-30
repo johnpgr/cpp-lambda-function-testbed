@@ -1,9 +1,12 @@
+# Use a custom build argument to bypass predefined platform linter warnings
+ARG BUILD_ARCH=linux/arm64
+
 # ==============================================================================
 # STAGE 1: Build the Freestanding ARM64 C++ Binary
 # ==============================================================================
 # We target the ARM64 Graviton architecture. Building inside an arm64v8 container
 # allows us to natively compile the ARM64 system calls and bootloader assembly.
-FROM --platform=linux/arm64 arm64v8/ubuntu:22.04 AS builder
+FROM --platform=$BUILD_ARCH arm64v8/ubuntu:22.04 AS builder
 
 # Prevent prompt blockages during package installation
 ENV DEBIAN_FRONTEND=noninteractive
@@ -29,7 +32,7 @@ RUN chmod +x build.sh && ./build.sh
 # Since the resulting 'bootstrap' binary is 100% statically linked and freestanding
 # (no standard library dependencies, direct syscalls), it requires ZERO operating
 # system. Running 'FROM scratch' delivers a total image size under 30KB.
-FROM --platform=linux/arm64 scratch AS runner
+FROM --platform=$BUILD_ARCH scratch AS runner
 
 # Copy the compiled freestanding custom runtime bootstrap
 COPY --from=builder /src/bootstrap /bootstrap

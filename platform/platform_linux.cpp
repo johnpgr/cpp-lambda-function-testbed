@@ -1,6 +1,8 @@
 #include "platform.h"
 
-EXTERN_C char** environ = nullptr;
+extern "C" {
+    char** environ = nullptr;
+}
 
 #if defined(__aarch64__)
 __asm__(".global _start\n"

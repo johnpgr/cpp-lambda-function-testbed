@@ -118,36 +118,24 @@ namespace core {
     #define MAIN EXTERN_C void nomain_entry(int argc, char** argv, char** envp)
 #endif
 
-// ============================================================================
-// Freestanding CRT Overrides (No-stdlib compiler safeties at global scope)
-// ============================================================================
-EXTERN_C {
-    void* memset(void* dest, int c, usize size);
-    void* memcpy(void* dest, const void* src, usize size);
-}
-
-#if defined(OS_WINDOWS)
-EXTERN_C {
-    #if defined(_MSC_VER) && !defined(__clang__)
-        #pragma function(memset)
-    #endif
-    void* memset(void* dest, int c, usize size) {
-        unsigned char* p = (unsigned char*)dest;
-        while (size--) *p++ = (unsigned char)c;
-        return dest;
-    }
-
-    #if defined(_MSC_VER) && !defined(__clang__)
-        #pragma function(memcpy)
-    #endif
-    void* memcpy(void* dest, const void* src, usize size) {
-        unsigned char* d = (unsigned char*)dest;
-        const unsigned char* s = (const unsigned char*)src;
-        while (size--) *d++ = *s++;
-        return dest;
-    }
-}
+#if defined(__clang__) || defined(__GNUC__)
+    #define WEAK_SYMBOL __attribute__((weak))
+#else
+    #define WEAK_SYMBOL
 #endif
+
+EXTERN_C WEAK_SYMBOL void* memset(void* dest, int c, usize size) {
+    unsigned char* p = (unsigned char*)dest;
+    while (size--) *p++ = (unsigned char)c;
+    return dest;
+}
+
+EXTERN_C WEAK_SYMBOL void* memcpy(void* dest, const void* src, usize size) {
+    unsigned char* d = (unsigned char*)dest;
+    const unsigned char* s = (const unsigned char*)src;
+    while (size--) *d++ = *s++;
+    return dest;
+}
 
 // ============================================================================
 // va_list macros
