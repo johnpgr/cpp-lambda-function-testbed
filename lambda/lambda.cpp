@@ -45,7 +45,7 @@ static inline b8 ensure_connected() noexcept {
     if (lambda_socket_fd >= 0) {
         return true;
     }
-    lambda_socket_fd = api.net.tcp_connect((const char*)lambda_host.str, lambda_port);
+    lambda_socket_fd = net::tcp_connect((const char*)lambda_host.str, lambda_port);
     return (lambda_socket_fd >= 0);
 }
 
@@ -140,13 +140,13 @@ b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
         (const char*)lambda_host.str, (i32)lambda_port
     );
 
-    i64 sent = api.net.send(lambda_socket_fd, req, (usize)req_len);
+    i64 sent = net::send(lambda_socket_fd, req, (usize)req_len);
     if (sent <= 0) {
         // Socket broke, close and reconnect once
-        api.net.close(lambda_socket_fd);
+        net::close(lambda_socket_fd);
         lambda_socket_fd = -1;
         if (!ensure_connected()) return false;
-        sent = api.net.send(lambda_socket_fd, req, (usize)req_len);
+        sent = net::send(lambda_socket_fd, req, (usize)req_len);
         if (sent <= 0) return false;
     }
 
@@ -161,10 +161,10 @@ b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
     b8 headers_parsed = false;
 
     while (true) {
-        i64 bytes_recvd = api.net.recv(lambda_socket_fd, buf + total_read, max_buf_size - total_read);
+        i64 bytes_recvd = net::recv(lambda_socket_fd, buf + total_read, max_buf_size - total_read);
         if (bytes_recvd <= 0) {
             core::printf("[Error] Socket connection dropped while reading next invocation.\n");
-            api.net.close(lambda_socket_fd);
+            net::close(lambda_socket_fd);
             lambda_socket_fd = -1;
             return false;
         }
@@ -227,12 +227,12 @@ b8 lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse r
     );
 
     // Send headers
-    i64 sent = api.net.send(lambda_socket_fd, headers, (usize)header_len);
+    i64 sent = net::send(lambda_socket_fd, headers, (usize)header_len);
     if (sent <= 0) return false;
 
     // Send body
     if (response.body.size > 0) {
-        sent = api.net.send(lambda_socket_fd, response.body.str, response.body.size);
+        sent = net::send(lambda_socket_fd, response.body.str, response.body.size);
         if (sent <= 0) return false;
     }
 
@@ -244,9 +244,9 @@ b8 lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse r
     usize post_body_start = 0;
 
     while (true) {
-        i64 bytes_recvd = api.net.recv(lambda_socket_fd, response_buf + total_resp_read, sizeof(response_buf) - total_resp_read);
+        i64 bytes_recvd = net::recv(lambda_socket_fd, response_buf + total_resp_read, sizeof(response_buf) - total_resp_read);
         if (bytes_recvd <= 0) {
-            api.net.close(lambda_socket_fd);
+            net::close(lambda_socket_fd);
             lambda_socket_fd = -1;
             break;
         }

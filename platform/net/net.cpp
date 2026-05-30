@@ -30,7 +30,9 @@ struct linux_sockaddr_in {
     u8 sin_zero[8];
 };
 
-i64 linux_tcp_connect(const char* host, u16 port) noexcept {
+namespace net {
+
+i64 tcp_connect(const char* host, u16 port) noexcept {
     if (!host) return -1;
 
     i64 sockfd = sys::socket(LINUX_AF_INET, LINUX_SOCK_STREAM, 0);
@@ -54,13 +56,13 @@ i64 linux_tcp_connect(const char* host, u16 port) noexcept {
     return sockfd;
 }
 
-void linux_close(i64 socket_fd) noexcept {
+void close(i64 socket_fd) noexcept {
     if (socket_fd >= 0) {
         sys::close(socket_fd);
     }
 }
 
-i64 linux_send(i64 socket_fd, const void* data, usize size) noexcept {
+i64 send(i64 socket_fd, const void* data, usize size) noexcept {
     if (socket_fd < 0 || !data || size == 0) return 0;
     
     u8* src = (u8*)data;
@@ -77,7 +79,9 @@ i64 linux_send(i64 socket_fd, const void* data, usize size) noexcept {
     return (i64)(size - remaining);
 }
 
-i64 linux_recv(i64 socket_fd, void* buf, usize size) noexcept {
+i64 recv(i64 socket_fd, void* buf, usize size) noexcept {
     if (socket_fd < 0 || !buf || size == 0) return 0;
     return sys::read(socket_fd, buf, size);
 }
+
+} // namespace net

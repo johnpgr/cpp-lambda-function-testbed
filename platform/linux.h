@@ -1,6 +1,6 @@
-#ifndef PLATFORM_LINUX_UNIFIED_H
-#define PLATFORM_LINUX_UNIFIED_H
+#ifndef LINUX_UNIFIED_H
+#define LINUX_UNIFIED_H
 
 #include "syscalls.h"
 
-#endif // PLATFORM_LINUX_UNIFIED_H
+#endif // LINUX_UNIFIED_H

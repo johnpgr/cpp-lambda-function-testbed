@@ -2,7 +2,7 @@
 #define LAMBDA_H
 
 #include "core.h"
-#include "platform.h"
+#include "platform/net/net.h"
 
 struct LambdaEvent {
     String8 request_id;

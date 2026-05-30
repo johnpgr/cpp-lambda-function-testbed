@@ -1,13 +1,13 @@
-#ifndef PLATFORM_NET_H
-#define PLATFORM_NET_H
+#ifndef NET_H
+#define NET_H
 
 #include "core.h"
 
-typedef struct NetApi {
-    i64 (*tcp_connect)(const char* host, u16 port) noexcept;
-    void (*close)(i64 socket_fd) noexcept;
-    i64 (*send)(i64 socket_fd, const void* data, usize size) noexcept;
-    i64 (*recv)(i64 socket_fd, void* buf, usize size) noexcept;
-} NetApi;
+namespace net {
+    i64 tcp_connect(const char* host, u16 port) noexcept;
+    void close(i64 socket_fd) noexcept;
+    i64 send(i64 socket_fd, const void* data, usize size) noexcept;
+    i64 recv(i64 socket_fd, void* buf, usize size) noexcept;
+} // namespace net
 
-#endif // PLATFORM_NET_H
+#endif // NET_H

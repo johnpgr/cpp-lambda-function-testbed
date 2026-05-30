@@ -1,7 +1,9 @@
 #include "files.h"
 #include "linux.h"
 
-String8 linux_read_entire_file(MemoryArena* arena, Path filepath) noexcept {
+namespace files {
+
+String8 read_entire_file(MemoryArena* arena, Path filepath) noexcept {
     String8 result = {};
     if (filepath.word_count == 0 && filepath.number_of_leading_slashes == 0 && filepath.header_string.size == 0) {
         return result;
@@ -76,7 +78,7 @@ String8 linux_read_entire_file(MemoryArena* arena, Path filepath) noexcept {
     return result;
 }
 
-b8 linux_write_entire_file(
+b8 write_entire_file(
     const char* filepath,
     const void* data,
     usize size
@@ -120,3 +122,5 @@ b8 linux_write_entire_file(
     sys::close(fd);
     return (total_written == size);
 }
+
+} // namespace files

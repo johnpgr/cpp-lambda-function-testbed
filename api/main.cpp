@@ -1,37 +1,17 @@
 #include "core.h"
-#include "platform.h"
+#include "platform/os.h"
+#include "platform/files/files.h"
+#include "platform/net/net.h"
 #include "lambda/lambda.h"
-
-PlatformApi api = {};
-EXTERN_C char** environ;
-
-// Freestanding environment variable getter using environ global pointer
-static inline const char* get_env_var(const char* name) noexcept {
-    if (!environ || !name) return nullptr;
-    usize name_len = core::strlen(name);
-    for (char** env = environ; *env != nullptr; ++env) {
-        char* entry = *env;
-        b8 match = true;
-        for (usize i = 0; i < name_len; ++i) {
-            if (entry[i] != name[i]) {
-                match = false;
-                break;
-            }
-        }
-        if (match && entry[name_len] == '=') {
-            return entry + name_len + 1;
-        }
-    }
-    return nullptr;
-}
 
 MAIN {
     (void)argc;
     (void)argv;
     (void)envp;
 
+    b8 quit = false;
+
     // 1. Initialize platform APIs
-    platform_init(&api);
 
     // 2. Allocate main memory arena (64MB)
     MemoryArena main_arena = arena_alloc(Megabytes(64));
@@ -41,7 +21,7 @@ MAIN {
     }
 
     // 3. Read AWS Lambda Runtime API endpoint from environment
-    const char* runtime_api = get_env_var("AWS_LAMBDA_RUNTIME_API");
+    const char* runtime_api = os::get_env("AWS_LAMBDA_RUNTIME_API");
     if (!runtime_api) {
         core::printf("[Fatal] AWS_LAMBDA_RUNTIME_API environment variable is not defined.\n");
         core::printf("[Fatal] This custom runtime must be executed within the AWS Lambda environment.\n");
@@ -60,7 +40,7 @@ MAIN {
     core::printf("[Info] Entering Lambda invocation polling loop...\n");
 
     // 5. Serverless Event Processing Loop
-    while (!api.quit) {
+    while (!quit) {
         // Track the scratch position of the memory arena for this invocation
         usize scratch_pos = main_arena.used;
 

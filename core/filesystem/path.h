@@ -3,6 +3,8 @@
 
 #include "core.h"
 
+struct MemoryArena;
+
 enum PathStyle {
     PathStyle_Unix,
     PathStyle_Windows,
