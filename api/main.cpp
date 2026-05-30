@@ -45,6 +45,8 @@ MAIN {
             continue;
         }
 
+        core::printf("[Info] Received invocation: %s (payload: %d bytes)\n", (const char*)event.request_id.str, (i32)event.body.size);
+
         // ---- Build inner body JSON ----
         char body[512];
         JSON_BEGIN(body);
@@ -70,6 +72,8 @@ MAIN {
         response.body = str8((u8*)gateway_resp_buf, (usize)JSON_LEN(gateway_resp_buf));
 
         lambda_send_response(&main_arena, event.request_id, response);
+
+        core::printf("[Info] Successfully responded to invocation: %s\n", (const char*)event.request_id.str);
 
         arena_pop_to(&main_arena, scratch_pos);
     }
