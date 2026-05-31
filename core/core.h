@@ -1,5 +1,4 @@
-#ifndef CORE_H
-#define CORE_H
+#pragma once
 
 // ============================================================================
 // Compile-Time OS Detection & Linking Directives
@@ -479,6 +478,3 @@ namespace core {
 #include "containers/string8.h"
 #include "error.h"
 #include "filesystem/path.h"
-
-#endif // CORE_H
-

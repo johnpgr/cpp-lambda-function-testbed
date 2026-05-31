@@ -1,5 +1,4 @@
-#ifndef CORE_ERROR_H
-#define CORE_ERROR_H
+#pragma once
 
 #include "core.h"
 
@@ -46,5 +45,3 @@ using Status = Result<u8>;
 
 inline Status success() noexcept { return {.value = 0, .error = Err::None}; }
 inline Status failure(Err e) noexcept { return {.value = 0, .error = e}; }
-
-#endif // CORE_ERROR_H

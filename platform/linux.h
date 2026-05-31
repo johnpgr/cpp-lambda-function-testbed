@@ -1,6 +1,3 @@
-#ifndef LINUX_UNIFIED_H
-#define LINUX_UNIFIED_H
+#pragma once
 
 #include "syscalls.h"
-
-#endif // LINUX_UNIFIED_H

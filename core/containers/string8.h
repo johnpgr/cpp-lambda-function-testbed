@@ -1,5 +1,4 @@
-#ifndef CORE_STRING8_H
-#define CORE_STRING8_H
+#pragma once
 
 #include "core.h"
 
@@ -59,5 +58,3 @@ str8_substr(String8 str, usize start, usize length) noexcept {
     result.size = actual_length;
     return result;
 }
-
-#endif // CORE_STRING8_H

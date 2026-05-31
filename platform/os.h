@@ -1,5 +1,4 @@
-#ifndef OS_H
-#define OS_H
+#pragma once
 
 #include "core.h"
 
@@ -25,5 +24,3 @@ namespace os {
         return nullptr;
     }
 } // namespace os
-
-#endif // OS_H

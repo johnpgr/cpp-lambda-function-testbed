@@ -1,5 +1,4 @@
-#ifndef CORE_BUF_H
-#define CORE_BUF_H
+#pragma once
 
 #include "core.h"
 #include "memory/arena.h"
@@ -207,5 +206,3 @@ struct Buf {
     inline b8 is_ok() const noexcept { return ok; }
     inline String8 as_str8() const noexcept { return str8((u8*)data, len); }
 };
-
-#endif // CORE_BUF_H

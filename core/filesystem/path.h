@@ -1,5 +1,4 @@
-#ifndef CORE_PATH_H
-#define CORE_PATH_H
+#pragma once
 
 #include "core.h"
 
@@ -33,5 +32,3 @@ EXTERN_C String8 path_to_string(MemoryArena* arena, Path path, PathStyle style) 
 
 // Combines two paths, automatically handling absolute/relative path semantics.
 EXTERN_C Path path_join(MemoryArena* arena, Path base, Path tail) noexcept;
-
-#endif // CORE_PATH_H

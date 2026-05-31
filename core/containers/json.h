@@ -1,5 +1,4 @@
-#ifndef CORE_JSON_H
-#define CORE_JSON_H
+#pragma once
 
 #include "buf.h"
 
@@ -99,5 +98,3 @@ struct JsonWriter {
     inline b8 is_ok() const noexcept { return buf.is_ok(); }
     inline String8 as_str8() const noexcept { return buf.as_str8(); }
 };
-
-#endif // CORE_JSON_H

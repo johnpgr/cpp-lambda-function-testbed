@@ -1,5 +1,4 @@
-#ifndef PLATFORM_LINUX_H
-#define PLATFORM_LINUX_H
+#pragma once
 
 #include "core.h"
 
@@ -162,5 +161,3 @@ inline i64 connect(i64 sockfd, const void* addr, usize addrlen) noexcept {
 }
 
 } // namespace sys
-
-#endif // PLATFORM_LINUX_H

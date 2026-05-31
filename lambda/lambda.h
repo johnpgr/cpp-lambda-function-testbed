@@ -1,5 +1,4 @@
-#ifndef LAMBDA_H
-#define LAMBDA_H
+#pragma once
 
 #include "core.h"
 #include "platform/net/net.h"
@@ -22,5 +21,3 @@ Result<LambdaEvent> lambda_next_event(MemoryArena* arena) noexcept;
 
 // Sends the response for a given request ID back to AWS Lambda
 Status lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse response) noexcept;
-
-#endif // LAMBDA_H

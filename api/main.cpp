@@ -6,6 +6,15 @@
 #include "containers/http.h"
 #include "containers/json.h"
 
+// ============================================================================
+// Unity Build Includes
+// ============================================================================
+#include "core/core.cpp"
+#include "core/memory/arena.cpp"
+#include "platform/entry.cpp"
+#include "platform/net/net.cpp"
+#include "lambda/lambda.cpp"
+
 EXTERN_C void nomain_entry(
     UNUSED int argc,
     UNUSED char** argv,

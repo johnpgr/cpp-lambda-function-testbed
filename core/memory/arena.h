@@ -1,5 +1,4 @@
-#ifndef CORE_MEMORY_ARENA_H
-#define CORE_MEMORY_ARENA_H
+#pragma once
 
 #include "core.h"
 
@@ -55,5 +54,3 @@ inline void arena_clear(MemoryArena* arena) noexcept {
 
 #define push_struct(arena, type) (type *)arena_push(arena, sizeof(type), alignof(type), true)
 #define push_array(arena, count, type) (type *)arena_push(arena, (count) * sizeof(type), alignof(type), true)
-
-#endif // CORE_MEMORY_ARENA_H

@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "Building bootstrap..."
-
-# Find all .cpp files under the directory and sort them for deterministic builds
-mapfile -t cpp_files < <(find . -type f -name "*.cpp" | sort)
+echo "Building bootstrap (Unity Build)..."
 
 clang++ -fuse-ld=lld $(< compile_flags.txt) \
-    "${cpp_files[@]}" \
+    api/main.cpp \
     -o bootstrap
 
 # Prefer llvm-strip (multi-architecture support), fall back to standard strip with error tolerance
