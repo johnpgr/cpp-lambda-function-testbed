@@ -1,6 +1,4 @@
-extern "C" {
-    char** environ = nullptr;
-}
+extern "C" char** environ = nullptr;
 
 #if defined(__aarch64__)
 __asm__(".global _start\n"
@@ -13,5 +11,6 @@ __asm__(".global _start\n"
         "str x2, [x3, #:lo12:environ]\n"
         "bl nomain_entry\n");
 #else
-#error "This freestanding backend exclusively targets ARM64 / AArch64 architectures."
+#error                                                                         \
+    "This freestanding backend exclusively targets ARM64 / AArch64 architectures."
 #endif

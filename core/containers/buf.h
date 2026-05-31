@@ -12,28 +12,31 @@ struct Buf {
     b8 ok;
 
     static constexpr inline Buf create(char* buffer, usize capacity) noexcept {
-        Buf result = {};
+        Buf result  = {};
         result.data = buffer;
-        result.cap = capacity;
-        result.ok = (buffer && capacity > 0);
+        result.cap  = capacity;
+        result.ok   = (buffer && capacity > 0);
         if (result.data && result.cap > 0) {
             result.data[0] = '\0';
         }
         return result;
     }
 
-    static inline Buf create(MemoryArena* a, usize initial_capacity = 256) noexcept {
-        Buf result = {};
+    static inline Buf create(
+        MemoryArena* a,
+        usize initial_capacity = 256
+    ) noexcept {
+        Buf result   = {};
         result.arena = a;
-        result.cap = initial_capacity;
-        result.ok = true;
+        result.cap   = initial_capacity;
+        result.ok    = true;
         if (a && initial_capacity > 0) {
             if (!__builtin_is_constant_evaluated()) {
-                result.data = (char*)arena_push(a, initial_capacity, 1, false);
+                result.data = (char*)a->push(initial_capacity, 1, false);
             }
             if (!result.data) {
                 result.cap = 0;
-                result.ok = false;
+                result.ok  = false;
             } else {
                 result.data[0] = '\0';
             }
@@ -62,7 +65,7 @@ struct Buf {
             usize extra = new_cap - cap;
             if (arena->used + extra <= arena->size) {
                 arena->used += extra;
-                cap = new_cap;
+                cap          = new_cap;
                 return;
             }
         }
@@ -70,7 +73,7 @@ struct Buf {
         // Allocate a new block
         char* new_data = nullptr;
         if (!__builtin_is_constant_evaluated()) {
-            new_data = (char*)arena_push(arena, new_cap, 1, false);
+            new_data = (char*)arena->push(new_cap, 1, false);
         }
         if (!new_data) {
             ok = false;
@@ -81,23 +84,25 @@ struct Buf {
             core::memcpy(new_data, data, len);
         }
         data = new_data;
-        cap = new_cap;
+        cap  = new_cap;
     }
 
     constexpr inline Buf& put(char c) noexcept {
         if (!data) {
             grow(1);
-            if (!ok) return *this;
+            if (!ok)
+                return *this;
         }
 
         if (len + 2 > cap) { // Need 1 char + 1 null terminator
             grow(1);
-            if (!ok) return *this;
+            if (!ok)
+                return *this;
         }
 
         if (len + 1 < cap) {
             data[len++] = c;
-            data[len] = '\0';
+            data[len]   = '\0';
         } else {
             ok = false;
         }
@@ -105,12 +110,14 @@ struct Buf {
     }
 
     constexpr inline Buf& put(const char* s) noexcept {
-        if (!s) return *this;
+        if (!s)
+            return *this;
         return put(s, core::strlen(s));
     }
 
     constexpr inline Buf& put(const char* s, usize count) noexcept {
-        if (!s || count == 0) return *this;
+        if (!s || count == 0)
+            return *this;
 
         if (!data || len + count + 1 > cap) {
             grow(count);
@@ -119,16 +126,16 @@ struct Buf {
                 usize remaining = cap > len ? cap - len - 1 : 0;
                 if (remaining > 0) {
                     core::memcpy(data + len, s, remaining);
-                    len += remaining;
-                    data[len] = '\0';
+                    len       += remaining;
+                    data[len]  = '\0';
                 }
                 return *this;
             }
         }
 
         core::memcpy(data + len, s, count);
-        len += count;
-        data[len] = '\0';
+        len       += count;
+        data[len]  = '\0';
         return *this;
     }
 
@@ -138,16 +145,16 @@ struct Buf {
             return *this;
         }
         char digits[16];
-        i32 i = 0;
+        i32 i  = 0;
         b8 neg = false;
-        i64 v = val;
+        i64 v  = val;
         if (v < 0) {
             neg = true;
-            v = -v;
+            v   = -v;
         }
         do {
-            digits[i++] = '0' + (v % 10);
-            v /= 10;
+            digits[i++]  = '0' + (v % 10);
+            v           /= 10;
         } while (v > 0 && i < 16);
 
         if (neg) {
@@ -168,8 +175,8 @@ struct Buf {
         i32 i = 0;
         u64 v = val;
         do {
-            digits[i++] = '0' + (v % 10);
-            v /= 10;
+            digits[i++]  = '0' + (v % 10);
+            v           /= 10;
         } while (v > 0 && i < 24);
 
         char tmp_buf[24];
@@ -183,12 +190,14 @@ struct Buf {
     }
 
     constexpr inline Buf& put_escaped(const char* s) noexcept {
-        if (!s) return *this;
+        if (!s)
+            return *this;
         return put_escaped(s, core::strlen(s));
     }
 
     constexpr inline Buf& put_escaped(const char* s, usize count) noexcept {
-        if (!s || count == 0) return *this;
+        if (!s || count == 0)
+            return *this;
         for (usize i = 0; i < count; ++i) {
             char c = s[i];
             if (c == '"' || c == '\\') {
@@ -200,9 +209,23 @@ struct Buf {
     }
 
     // Getter utilities
-    inline const char* c_str() const noexcept { return data ? data : ""; }
-    inline usize size() const noexcept { return len; }
-    inline usize capacity() const noexcept { return cap; }
-    inline b8 is_ok() const noexcept { return ok; }
-    inline String8 as_str8() const noexcept { return str8((u8*)data, len); }
+    inline const char* c_str() const noexcept {
+        return data ? data : "";
+    }
+
+    inline usize size() const noexcept {
+        return len;
+    }
+
+    inline usize capacity() const noexcept {
+        return cap;
+    }
+
+    inline b8 is_ok() const noexcept {
+        return ok;
+    }
+
+    inline String8 as_str8() const noexcept {
+        return String8::create((u8*)data, len);
+    }
 };

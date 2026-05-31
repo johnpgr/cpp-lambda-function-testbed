@@ -1,7 +1,7 @@
 #include "arena.h"
-#include "../../platform/linux.h"
+#include "../../platform/syscalls.h"
 
-MemoryArena arena_alloc(usize size) noexcept {
+MemoryArena MemoryArena::create(usize size) noexcept {
     MemoryArena arena = {};
     if (size == 0) {
         return arena;
@@ -24,11 +24,11 @@ MemoryArena arena_alloc(usize size) noexcept {
     return arena;
 }
 
-void arena_release(MemoryArena* arena) noexcept {
-    if (arena && arena->base && arena->size > 0) {
-        sys::munmap(arena->base, arena->size);
-        arena->base = nullptr;
-        arena->size = 0;
-        arena->used = 0;
+void MemoryArena::release() noexcept {
+    if (base && size > 0) {
+        sys::munmap(base, size);
+        base = nullptr;
+        size = 0;
+        used = 0;
     }
 }

@@ -22,9 +22,9 @@ EXTERN_C void nomain_entry(
 ) {
     b8 quit = false;
 
-    MemoryArena main_arena = arena_alloc(MiB(64));
+    MemoryArena main_arena = MemoryArena::create(MiB(64));
     if (!main_arena.base) {
-        core::printf("[Fatal] Failed to allocate memory arena.\n");
+        core::printf("[Fatal] Failed to create memory arena.\n");
         core::exit(1);
     }
 
@@ -36,14 +36,14 @@ EXTERN_C void nomain_entry(
         core::printf(
             "[Fatal] This custom runtime must be executed within the AWS Lambda environment.\n"
         );
-        arena_release(&main_arena);
+        main_arena.release();
         core::exit(1);
     }
 
     auto init_status = lambda_init(&main_arena, runtime_api);
     if (!init_status) {
         core::printf("[Fatal] Failed to connect to AWS Lambda Runtime API: %s\n", err_str(init_status.error));
-        arena_release(&main_arena);
+        main_arena.release();
         core::exit(1);
     }
 
@@ -58,7 +58,7 @@ EXTERN_C void nomain_entry(
         auto event_res = lambda_next_event(&main_arena);
         if (!event_res) {
             core::printf("[Warning] Failed to poll next invocation event: %s\n", err_str(event_res.error));
-            arena_pop(&main_arena, scratch_pos);
+            main_arena.pop(scratch_pos);
             continue;
         }
 
@@ -90,7 +90,7 @@ EXTERN_C void nomain_entry(
 
         if (!body.is_ok() || !gateway_resp.is_ok()) {
             core::printf("[Error] JSON serialization failed (overflow detected).\n");
-            arena_pop(&main_arena, scratch_pos);
+            main_arena.pop(scratch_pos);
             continue;
         }
 
@@ -109,9 +109,9 @@ EXTERN_C void nomain_entry(
             );
         }
 
-        arena_pop(&main_arena, scratch_pos);
+        main_arena.pop(scratch_pos);
     }
 
-    arena_release(&main_arena);
+    main_arena.release();
     core::exit(0);
 }

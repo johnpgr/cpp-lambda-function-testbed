@@ -7,16 +7,22 @@ struct JsonWriter {
     b8 need_comma_stack[8];
     u8 depth;
 
-    static constexpr inline JsonWriter create(char* buffer, usize capacity) noexcept {
+    static constexpr inline JsonWriter create(
+        char* buffer,
+        usize capacity
+    ) noexcept {
         JsonWriter result = {};
-        result.buf = Buf::create(buffer, capacity);
+        result.buf        = Buf::create(buffer, capacity);
         result.buf.put('{');
         return result;
     }
 
-    static inline JsonWriter create(MemoryArena* a, usize initial_capacity = 256) noexcept {
+    static inline JsonWriter create(
+        MemoryArena* a,
+        usize initial_capacity = 256
+    ) noexcept {
         JsonWriter result = {};
-        result.buf = Buf::create(a, initial_capacity);
+        result.buf        = Buf::create(a, initial_capacity);
         result.buf.put('{');
         return result;
     }
@@ -30,8 +36,12 @@ struct JsonWriter {
         }
     }
 
-    constexpr inline JsonWriter& str(const char* key, const char* value) noexcept {
-        if (!key || !value) return *this;
+    constexpr inline JsonWriter& str(
+        const char* key,
+        const char* value
+    ) noexcept {
+        if (!key || !value)
+            return *this;
         comma();
         buf.put('"').put(key).put("\":\"");
         buf.put_escaped(value);
@@ -40,22 +50,28 @@ struct JsonWriter {
     }
 
     constexpr inline JsonWriter& num(const char* key, i32 value) noexcept {
-        if (!key) return *this;
+        if (!key)
+            return *this;
         comma();
         buf.put('"').put(key).put("\":");
         buf.put_i32(value);
         return *this;
     }
 
-    constexpr inline JsonWriter& raw(const char* key, const char* value) noexcept {
-        if (!key || !value) return *this;
+    constexpr inline JsonWriter& raw(
+        const char* key,
+        const char* value
+    ) noexcept {
+        if (!key || !value)
+            return *this;
         comma();
         buf.put('"').put(key).put("\":").put(value);
         return *this;
     }
 
     constexpr inline JsonWriter& obj_begin(const char* key) noexcept {
-        if (!key) return *this;
+        if (!key)
+            return *this;
         comma();
         buf.put('"').put(key).put("\":{");
         if (depth + 1 < 8) {
@@ -76,8 +92,13 @@ struct JsonWriter {
         return *this;
     }
 
-    constexpr inline JsonWriter& str_buf(const char* key, const char* src, usize src_len) noexcept {
-        if (!key || !src) return *this;
+    constexpr inline JsonWriter& str_buf(
+        const char* key,
+        const char* src,
+        usize src_len
+    ) noexcept {
+        if (!key || !src)
+            return *this;
         comma();
         buf.put('"').put(key).put("\":\"");
         buf.put_escaped(src, src_len);
@@ -93,8 +114,19 @@ struct JsonWriter {
         return *this;
     }
 
-    inline const char* c_str() const noexcept { return buf.c_str(); }
-    inline usize size() const noexcept { return buf.size(); }
-    inline b8 is_ok() const noexcept { return buf.is_ok(); }
-    inline String8 as_str8() const noexcept { return buf.as_str8(); }
+    inline const char* c_str() const noexcept {
+        return buf.c_str();
+    }
+
+    inline usize size() const noexcept {
+        return buf.size();
+    }
+
+    inline b8 is_ok() const noexcept {
+        return buf.is_ok();
+    }
+
+    inline String8 as_str8() const noexcept {
+        return buf.as_str8();
+    }
 };

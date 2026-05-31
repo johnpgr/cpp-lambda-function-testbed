@@ -5,56 +5,51 @@
 struct String8 {
     u8* str;
     usize size;
+
+    static constexpr inline String8 create(u8* str, usize size) noexcept {
+        String8 result = {};
+        result.str     = str;
+        result.size    = size;
+        return result;
+    }
+
+    static constexpr inline String8 create(const char* cstr) noexcept {
+        String8 result = {};
+        result.str     = (u8*)cstr;
+        result.size    = cstr ? core::strlen(cstr) : 0;
+        return result;
+    }
+
+    static constexpr inline String8 zero() noexcept {
+        String8 result = {};
+        return result;
+    }
+
+    constexpr inline b8 match(String8 other) const noexcept {
+        if (size != other.size) {
+            return false;
+        }
+        for (usize i = 0; i < size; ++i) {
+            if (str[i] != other.str[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    constexpr inline String8 substr(usize start, usize length) const noexcept {
+        if (start >= size) {
+            return zero();
+        }
+        usize available     = size - start;
+        usize actual_length = (length < available) ? length : available;
+
+        String8 result = {};
+        result.str     = str + start;
+        result.size    = actual_length;
+        return result;
+    }
 };
 
 #define str8_lit(S) String8{(u8*)(S), sizeof(S) - 1}
 #define str8_varg(S) (int)((S).size), (const char*)((S).str)
-
-inline String8
-str8(u8* str, usize size) noexcept {
-    String8 result;
-    result.str = str;
-    result.size = size;
-    return result;
-}
-
-inline String8
-str8_cstring(const char* cstr) noexcept {
-    String8 result;
-    result.str = (u8*)cstr;
-    result.size = cstr ? core::strlen(cstr) : 0;
-    return result;
-}
-
-inline String8
-str8_zero() noexcept {
-    String8 result = {};
-    return result;
-}
-
-inline b32
-str8_match(String8 a, String8 b) noexcept {
-    if (a.size != b.size) {
-        return false;
-    }
-    for (usize i = 0; i < a.size; ++i) {
-        if (a.str[i] != b.str[i]) {
-            return false;
-        }
-    }
-    return true;
-}
-
-inline String8
-str8_substr(String8 str, usize start, usize length) noexcept {
-    if (start >= str.size) {
-        return str8_zero();
-    }
-    usize available = str.size - start;
-    usize actual_length = (length < available) ? length : available;
-    
-    String8 result;
-    result.str = str.str + start;
-    result.size = actual_length;
-    return result;
-}

@@ -1,15 +1,17 @@
 #include "core.h"
-#include "../platform/linux.h"
+#include "../platform/syscalls.h"
 
 namespace core {
 
 NORETURN void exit(i32 status) noexcept {
     sys::exit(status);
-    while (1) {} // Guarantee termination
+    while (1) {
+    } // Guarantee termination
 }
 
 void print_raw(const char* message, usize len) noexcept {
-    if (!message || len == 0) return;
+    if (!message || len == 0)
+        return;
     sys::write(2, message, len);
 }
 

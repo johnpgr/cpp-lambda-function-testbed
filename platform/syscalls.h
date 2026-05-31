@@ -6,7 +6,8 @@
 // Low-Level Direct Linux Syscalls for ARM64/AArch64 (Freestanding, no-libc)
 // ============================================================================
 
-// ---- 1-argument syscall (e.g. exit, close) ------------------------------------
+// ---- 1-argument syscall (e.g. exit, close)
+// ------------------------------------
 static inline i64 __syscall1(i64 number, i64 a0) noexcept {
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
@@ -26,7 +27,8 @@ static inline i64 __syscall2(i64 number, i64 a0, i64 a1) noexcept {
     return x0;
 }
 
-// ---- 3-argument syscall (e.g. read/write/lseek/socket/connect) ------------------------
+// ---- 3-argument syscall (e.g. read/write/lseek/socket/connect)
+// ------------------------
 static inline i64 __syscall3(i64 number, i64 a0, i64 a1, i64 a2) noexcept {
     register i64 x8 __asm__("x8") = number;
     register i64 x0 __asm__("x0") = a0;
@@ -131,7 +133,12 @@ inline i64 read(i64 fd, void* buf, usize count) noexcept {
     return __syscall3(SYS_READ, fd, (i64)buf, (i64)count);
 }
 
-inline i64 openat(i64 dirfd, const char* pathname, i64 flags, i64 mode) noexcept {
+inline i64 openat(
+    i64 dirfd,
+    const char* pathname,
+    i64 flags,
+    i64 mode
+) noexcept {
     return __syscall4(SYS_OPENAT, dirfd, (i64)pathname, flags, mode);
 }
 
@@ -143,8 +150,23 @@ inline i64 lseek(i64 fd, i64 offset, i32 whence) noexcept {
     return __syscall3(SYS_LSEEK, fd, offset, (i64)whence);
 }
 
-inline void* mmap(void* addr, usize length, i32 prot, i32 flags, i32 fd, i64 offset) noexcept {
-    i64 res = __syscall6(SYS_MMAP, (i64)addr, (i64)length, (i64)prot, (i64)flags, (i64)fd, offset);
+inline void* mmap(
+    void* addr,
+    usize length,
+    i32 prot,
+    i32 flags,
+    i32 fd,
+    i64 offset
+) noexcept {
+    i64 res = __syscall6(
+        SYS_MMAP,
+        (i64)addr,
+        (i64)length,
+        (i64)prot,
+        (i64)flags,
+        (i64)fd,
+        offset
+    );
     return (void*)res;
 }
 

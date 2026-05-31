@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "Building bootstrap (Unity Build)..."
-
 clang++ -fuse-ld=lld $(< compile_flags.txt) \
     api/main.cpp \
     -o bootstrap
