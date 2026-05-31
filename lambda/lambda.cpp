@@ -1,4 +1,6 @@
 #include "lambda.h"
+#include "containers/buf.h"
+#include "containers/http.h"
 
 global i64 lambda_socket_fd = -1;
 global String8 lambda_host = {};
@@ -49,16 +51,19 @@ static inline b8 ensure_connected() noexcept {
     return (lambda_socket_fd >= 0);
 }
 
-b8 lambda_init(MemoryArena* arena, const char* runtime_api_env) noexcept {
+Status lambda_init(MemoryArena* arena, const char* runtime_api_env) noexcept {
     if (!runtime_api_env) {
         core::printf("[Error] Missing AWS_LAMBDA_RUNTIME_API environment variable.\n");
-        return false;
+        return failure(Err::MissingEnvVar);
     }
 
     parse_runtime_api(arena, runtime_api_env, &lambda_host, &lambda_port);
     core::printf("[Info] Connecting to Lambda Runtime API at %s:%d\n", (const char*)lambda_host.str, (i32)lambda_port);
 
-    return ensure_connected();
+    if (!ensure_connected()) {
+        return failure(Err::SocketFailed);
+    }
+    return success();
 }
 
 static inline usize parse_content_length(String8 headers) noexcept {
@@ -127,38 +132,49 @@ static inline String8 parse_request_id(MemoryArena* arena, String8 headers) noex
     return str8_zero();
 }
 
-b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
-    if (!out_event) return false;
-    if (!ensure_connected()) return false;
+Result<LambdaEvent> lambda_next_event(MemoryArena* arena) noexcept {
+    LambdaEvent empty_event = {};
+    if (!ensure_connected()) {
+        return {empty_event, Err::SocketFailed};
+    }
 
-    char req[256];
-    i32 req_len = core::snprintf(req, sizeof(req),
-        "GET /2018-06-01/runtime/invocation/next HTTP/1.1\r\n"
-        "Host: %s:%d\r\n"
-        "Connection: keep-alive\r\n"
-        "User-Agent: C++FreestandingRuntime\r\n\r\n",
-        (const char*)lambda_host.str, (i32)lambda_port
-    );
+    char req_storage[512];
+    Buf req_buf = Buf::create(req_storage, sizeof(req_storage));
+    req_buf.put("GET /2018-06-01/runtime/invocation/next HTTP/1.1\r\n")
+           .put("Host: ").put((const char*)lambda_host.str).put(":").put_i32((i32)lambda_port).put("\r\n")
+           .put("Connection: keep-alive\r\n")
+           .put("User-Agent: C++FreestandingRuntime\r\n\r\n");
 
-    i64 sent = net::send(lambda_socket_fd, req, (usize)req_len);
+    if (!req_buf.is_ok()) {
+        return {empty_event, Err::BufferOverflow};
+    }
+
+    i64 sent = net::send(lambda_socket_fd, req_buf.c_str(), req_buf.size());
     if (sent <= 0) {
         // Socket broke, close and reconnect once
         net::close(lambda_socket_fd);
         lambda_socket_fd = -1;
-        if (!ensure_connected()) return false;
-        sent = net::send(lambda_socket_fd, req, (usize)req_len);
-        if (sent <= 0) return false;
+        if (!ensure_connected()) {
+            return {empty_event, Err::ConnectionDropped};
+        }
+        sent = net::send(lambda_socket_fd, req_buf.c_str(), req_buf.size());
+        if (sent <= 0) {
+            return {empty_event, Err::SendFailed};
+        }
     }
 
     // Allocate buffer on memory arena to read response
-    usize max_buf_size = 65536; // 64KB
+    usize max_buf_size = KiB(64); // 64KB
     u8* buf = (u8*)arena_push(arena, max_buf_size, 1, false);
-    if (!buf) return false;
+    if (!buf) {
+        return {empty_event, Err::ArenaOOM};
+    }
 
     usize total_read = 0;
     usize body_start = 0;
     usize content_length = 0;
     b8 headers_parsed = false;
+    LambdaEvent out_event = {};
 
     while (true) {
         i64 bytes_recvd = net::recv(lambda_socket_fd, buf + total_read, max_buf_size - total_read);
@@ -166,7 +182,7 @@ b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
             core::printf("[Error] Socket connection dropped while reading next invocation.\n");
             net::close(lambda_socket_fd);
             lambda_socket_fd = -1;
-            return false;
+            return {empty_event, Err::RecvFailed};
         }
         total_read += (usize)bytes_recvd;
 
@@ -186,7 +202,7 @@ b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
 
                 String8 headers = str8_substr(data, 0, (usize)header_end);
                 content_length = parse_content_length(headers);
-                out_event->request_id = parse_request_id(arena, headers);
+                out_event.request_id = parse_request_id(arena, headers);
             }
         }
 
@@ -194,46 +210,52 @@ b8 lambda_next_event(MemoryArena* arena, LambdaEvent* out_event) noexcept {
             usize body_bytes_read = total_read - body_start;
             if (body_bytes_read >= content_length) {
                 // Successfully parsed body zero-copy
-                out_event->body = str8(buf + body_start, content_length);
+                out_event.body = str8(buf + body_start, content_length);
                 break;
             }
         }
 
         if (total_read >= max_buf_size) {
             core::printf("[Error] Lambda invocation response exceeded buffer limit.\n");
-            return false;
+            return {empty_event, Err::BufferOverflow};
         }
     }
 
-    return (out_event->request_id.size > 0);
+    if (out_event.request_id.size == 0) {
+        return {empty_event, Err::MalformedResponse};
+    }
+
+    return {out_event, Err::None};
 }
 
-b8 lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse response) noexcept {
+Status lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse response) noexcept {
     (void)arena;
-    if (request_id.size == 0) return false;
-    if (!ensure_connected()) return false;
+    if (request_id.size == 0) return failure(Err::MalformedResponse);
+    if (!ensure_connected()) return failure(Err::SocketFailed);
 
-    char headers[512];
-    i32 header_len = core::snprintf(headers, sizeof(headers),
-        "POST /2018-06-01/runtime/invocation/%s/response HTTP/1.1\r\n"
-        "Host: %s:%d\r\n"
-        "Connection: keep-alive\r\n"
-        "Content-Type: application/json\r\n"
-        "Content-Length: %d\r\n"
-        "User-Agent: C++FreestandingRuntime\r\n\r\n",
-        (const char*)request_id.str,
-        (const char*)lambda_host.str, (i32)lambda_port,
-        (i32)response.body.size
-    );
+    char req_storage[512];
+    HttpHeaders hdrs = HttpHeaders::create(req_storage, sizeof(req_storage));
+    hdrs.buf.put("POST /2018-06-01/runtime/invocation/").put((const char*)request_id.str).put("/response HTTP/1.1\r\n");
+    hdrs.buf.put("Host: ").put((const char*)lambda_host.str).put(":").put_i32((i32)lambda_port).put("\r\n");
+    
+    hdrs.add("Connection", "keep-alive")
+        .add("Content-Type", "application/json")
+        .add_int("Content-Length", (i32)response.body.size)
+        .add("User-Agent", "C++FreestandingRuntime")
+        .finalize();
+
+    if (!hdrs.is_ok()) {
+        return failure(Err::BufferOverflow);
+    }
 
     // Send headers
-    i64 sent = net::send(lambda_socket_fd, headers, (usize)header_len);
-    if (sent <= 0) return false;
+    i64 sent = net::send(lambda_socket_fd, hdrs.c_str(), hdrs.size());
+    if (sent <= 0) return failure(Err::SendFailed);
 
     // Send body
     if (response.body.size > 0) {
         sent = net::send(lambda_socket_fd, response.body.str, response.body.size);
-        if (sent <= 0) return false;
+        if (sent <= 0) return failure(Err::SendFailed);
     }
 
     // Read and discard/consume HTTP response of the POST request to clean socket for the next GET
@@ -282,5 +304,5 @@ b8 lambda_send_response(MemoryArena* arena, String8 request_id, LambdaResponse r
         }
     }
 
-    return true;
+    return success();
 }

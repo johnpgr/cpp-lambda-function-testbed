@@ -477,6 +477,7 @@ namespace core {
 
 #include "memory/arena.h"
 #include "containers/string8.h"
+#include "error.h"
 #include "filesystem/path.h"
 
 #endif // CORE_H
