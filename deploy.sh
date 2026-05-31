@@ -11,17 +11,42 @@ echo "[2/4] Packaging..."
 zip -j lambda.zip bootstrap
 
 echo "[3/4] Deploying..."
-aws lambda update-function-code \
-    --function-name "$FUNCTION_NAME" \
-    --zip-file fileb://lambda.zip \
-    --region "$REGION" \
-    --output text --query 'CodeSize' \
-    | xargs -I{} echo "      Uploaded {} bytes"
+if aws lambda get-function --function-name "$FUNCTION_NAME" --region "$REGION" &>/dev/null; then
+    echo "      Updating existing function $FUNCTION_NAME..."
+    aws lambda update-function-code \
+        --function-name "$FUNCTION_NAME" \
+        --zip-file fileb://lambda.zip \
+        --region "$REGION" \
+        --output text --query 'CodeSize' \
+        | xargs -I{} echo "      Uploaded {} bytes"
 
-echo "[4/4] Waiting for update..."
-aws lambda wait function-updated \
-    --function-name "$FUNCTION_NAME" \
-    --region "$REGION"
+    echo "[4/4] Waiting for update..."
+    aws lambda wait function-updated \
+        --function-name "$FUNCTION_NAME" \
+        --region "$REGION"
+else
+    echo "      Function $FUNCTION_NAME does not exist. Attempting to create it..."
+    ROLE_ARN=$(aws iam list-roles --query "Roles[?contains(AssumeRolePolicyDocument.Statement[].Principal.Service, 'lambda.amazonaws.com')].Arn" --output text | head -n 1 || true)
+    if [ -z "$ROLE_ARN" ]; then
+        echo "      Error: Could not find a suitable Lambda execution role."
+        echo "      Please ensure you have an IAM role that trusts lambda.amazonaws.com."
+        exit 1
+    fi
+    echo "      Using execution role: $ROLE_ARN"
+    aws lambda create-function \
+        --function-name "$FUNCTION_NAME" \
+        --runtime "provided.al2023" \
+        --role "$ROLE_ARN" \
+        --handler "bootstrap" \
+        --zip-file fileb://lambda.zip \
+        --architectures arm64 \
+        --region "$REGION" >/dev/null
+
+    echo "[4/4] Waiting for function to be active..."
+    aws lambda wait function-active \
+        --function-name "$FUNCTION_NAME" \
+        --region "$REGION"
+fi
 
 echo "Done. Invoking..."
 aws lambda invoke \
