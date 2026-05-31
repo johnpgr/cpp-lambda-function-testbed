@@ -82,11 +82,11 @@ typedef int b32;
 #endif
 
 // ============================================================================
-// Custom String Utilities, Trigonometrics, Memory & IO (Freestanding core
-// namespace)
+// Custom String Utilities, Trigonometrics, Memory & IO (core namespace)
 // ============================================================================
 
 namespace core {
+
 inline constexpr usize strlen(const char* str) {
     usize len = 0;
     while (str && str[len] != '\0') {

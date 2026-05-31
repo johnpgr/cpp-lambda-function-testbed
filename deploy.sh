@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-FUNCTION_NAME="freestanding-c"
+FUNCTION_NAME="cpp-testbed"
 REGION="sa-east-1"
 
 echo "[1/4] Building..."

@@ -169,7 +169,7 @@ Result<LambdaEvent> lambda_next_event(MemoryArena* arena) noexcept {
         .put_i32((i32)lambda_port)
         .put("\r\n")
         .put("Connection: keep-alive\r\n")
-        .put("User-Agent: C++FreestandingRuntime\r\n\r\n");
+        .put("User-Agent: C++LambdaFunction\r\n\r\n");
 
     if (!req_buf.is_ok()) {
         return {empty_event, Err::BufferOverflow};
@@ -290,7 +290,7 @@ Status lambda_send_response(
     hdrs.add("Connection", "keep-alive")
         .add("Content-Type", "application/json")
         .add_int("Content-Length", (i32)response.body.size)
-        .add("User-Agent", "C++FreestandingRuntime")
+        .add("User-Agent", "C++LambdaFunction")
         .finalize();
 
     if (!hdrs.is_ok()) {

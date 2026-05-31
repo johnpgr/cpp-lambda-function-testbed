@@ -12,5 +12,5 @@ __asm__(".global _start\n"
         "bl nomain_entry\n");
 #else
 #error                                                                         \
-    "This freestanding backend exclusively targets ARM64 / AArch64 architectures."
+    "This Lambda function backend exclusively targets ARM64 / AArch64 architectures."
 #endif

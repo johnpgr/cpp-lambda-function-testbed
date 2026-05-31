@@ -48,7 +48,7 @@ EXTERN_C void nomain_entry(
     }
 
     core::printf(
-        "[Info] Freestanding ARM64 C++ Custom Runtime successfully initialized.\n"
+        "[Info] C++ AWS Lambda function custom runtime successfully initialized.\n"
     );
     core::printf("[Info] Entering Lambda invocation polling loop...\n");
 
@@ -72,7 +72,7 @@ EXTERN_C void nomain_entry(
         // ---- Build inner body JSON (using a stack fixed-size buffer) ----
         char body_storage[512];
         JsonWriter body = JsonWriter::create(body_storage, sizeof(body_storage));
-        body.str("message", "Hello from freestanding ARM64 C++ Custom Runtime on AWS Lambda!")
+        body.str("message", "Hello from C++ AWS Lambda function custom runtime!")
             .str("requestId", (const char*)event.request_id.str)
             .num("payloadSize", (i32)event.body.size)
             .str("status", "success")
@@ -83,7 +83,7 @@ EXTERN_C void nomain_entry(
         gateway_resp.num("statusCode", 200)
                     .obj_begin("headers")
                         .str("Content-Type", "application/json")
-                        .str("X-Powered-By", "C++ Freestanding custom-runtime")
+                        .str("X-Powered-By", "C++ Lambda Runtime")
                     .obj_end()
                     .str_buf("body", body.c_str(), body.size())
                     .end();
