@@ -21,6 +21,8 @@
     #define NORETURN [[noreturn]]
 #endif
 
+#define UNUSED [[maybe_unused]]
+
 typedef signed char        i8;
 typedef unsigned char      u8;
 typedef short              i16;
@@ -82,15 +84,6 @@ namespace core {
         return len;
     }
 }
-
-// ============================================================================
-// Unified Entry Point
-// ============================================================================
-#if defined(OS_WINDOWS)
-    #define MAIN EXTERN_C void no_crt_entry()
-#elif defined(OS_LINUX)
-    #define MAIN EXTERN_C void nomain_entry(int argc, char** argv, char** envp)
-#endif
 
 #if defined(__clang__) || defined(__GNUC__)
     #define WEAK_SYMBOL __attribute__((weak))

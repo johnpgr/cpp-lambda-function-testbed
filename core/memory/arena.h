@@ -39,7 +39,7 @@ inline void* arena_push(MemoryArena* arena, usize size, usize align = 8, b32 zer
     return result;
 }
 
-inline void arena_pop_to(MemoryArena* arena, usize pos) noexcept {
+inline void arena_pop(MemoryArena* arena, usize pos) noexcept {
     if (arena) {
         if (pos < arena->size) {
             arena->used = pos;
@@ -50,7 +50,7 @@ inline void arena_pop_to(MemoryArena* arena, usize pos) noexcept {
 }
 
 inline void arena_clear(MemoryArena* arena) noexcept {
-    arena_pop_to(arena, 0);
+    arena_pop(arena, 0);
 }
 
 #define push_struct(arena, type) (type *)arena_push(arena, sizeof(type), alignof(type), true)

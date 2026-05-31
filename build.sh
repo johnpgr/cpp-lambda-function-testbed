@@ -3,20 +3,23 @@ set -euo pipefail
 
 echo "Building bootstrap..."
 
-g++ $(< compile_flags.txt) \
-    platform/entry.cpp \
-    core/core.cpp \
-    core/memory/arena.cpp \
-    core/filesystem/path.cpp \
-    platform/files/files.cpp \
-    platform/net/net.cpp \
-    lambda/lambda.cpp \
-    api/main.cpp \
+# Find all .cpp files under the directory and sort them for deterministic builds
+mapfile -t cpp_files < <(find . -type f -name "*.cpp" | sort)
+
+clang++ -fuse-ld=lld $(< compile_flags.txt) \
+    "${cpp_files[@]}" \
     -o bootstrap
 
-if command -v strip &>/dev/null; then
-    strip -s bootstrap
-    echo "Stripped binary successfully!"
+# Prefer llvm-strip (multi-architecture support), fall back to standard strip with error tolerance
+if command -v llvm-strip &>/dev/null; then
+    llvm-strip -s bootstrap
+    echo "Stripped binary successfully using llvm-strip!"
+elif command -v strip &>/dev/null; then
+    if strip -s bootstrap &>/dev/null; then
+        echo "Stripped binary successfully using strip!"
+    else
+        echo "Warning: Standard strip failed to process the binary (likely due to target architecture mismatch)."
+    fi
 fi
 
 echo "Build complete! Output binary: bootstrap (Size: $(du -sh bootstrap | cut -f1))"
